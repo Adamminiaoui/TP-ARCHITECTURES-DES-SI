@@ -3,13 +3,18 @@ package tn.esprit.autoloc;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.repository.CrudRepository;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.CategorieVehicule;
 import tn.esprit.autoloc.domain.StatutVehicule;
 import tn.esprit.autoloc.domain.Vehicule;
+import tn.esprit.autoloc.repository.IAgenceRepository;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -17,10 +22,14 @@ import static org.junit.jupiter.api.Assertions.fail;
 class AgenceTests {
 
     @Autowired
-    private AgenceRepositoryMock agenceRepository;
+    private AgenceRepositoryMock basicAgenceRepository;
 
-    @Test
-    void addAgence() {
+    @Autowired
+    private IAgenceRepository fullAgenceRepository;
+
+    private void addAgence(CrudRepository<Agence, Long> repository) {
+        int ms = (int) System.currentTimeMillis();
+
         Agence agence = new Agence();
         agence.setAdresse("1 Rue Hedi");
         agence.setNom("Agence ariana");
@@ -29,7 +38,7 @@ class AgenceTests {
 
         Vehicule premierVehicule = new Vehicule();
         premierVehicule.setCategorie(CategorieVehicule.SUV);
-        premierVehicule.setImmatriculation("78514TU96");
+        premierVehicule.setImmatriculation("78514TU96" + ms);
         premierVehicule.setMarque("Isuzu");
         premierVehicule.setModele("DMax");
         premierVehicule.setStatut(StatutVehicule.EN_MAINTENANCE);
@@ -38,7 +47,7 @@ class AgenceTests {
 
         Vehicule deuxiemeVehicule = new Vehicule();
         deuxiemeVehicule.setCategorie(CategorieVehicule.UTILITAIRE);
-        deuxiemeVehicule.setImmatriculation("78541TU95");
+        deuxiemeVehicule.setImmatriculation("78541TU95" + ms);
         deuxiemeVehicule.setMarque("Toyota");
         deuxiemeVehicule.setModele("Yaris");
         deuxiemeVehicule.setStatut(StatutVehicule.DISPONIBLE);
@@ -48,14 +57,25 @@ class AgenceTests {
         agence.getVehicules().add(premierVehicule);
         agence.getVehicules().add(deuxiemeVehicule);
 
-        agenceRepository.save(agence);
+        repository.save(agence);
     }
 
     @Test
-    void loadAgence() {
-        StringBuilder resultat = new StringBuilder();
+    void basicAddAgence() {
+        addAgence(basicAgenceRepository);
+    }
 
-        agenceRepository.findAll().forEach(agence -> {
+    @Test
+    void fullAddAgence() {
+        addAgence(fullAgenceRepository);
+    }
+
+    private void loadAgence(CrudRepository<Agence, Long> repository, String typeDepot) {
+        StringBuilder resultat = new StringBuilder("Depot utilise : ")
+                .append(typeDepot)
+                .append('\n');
+
+        repository.findAll().forEach(agence -> {
             resultat.append("Agence ")
                     .append(agence.getIdAgence())
                     .append(" - ")
@@ -71,6 +91,61 @@ class AgenceTests {
                     .append(vehicule.getImmatriculation())
                     .append('\n'));
         });
+
+        fail(resultat.toString());
+    }
+
+    @Test
+    void basicLoadAgence() {
+        loadAgence(basicAgenceRepository, "AgenceRepositoryMock (CrudRepository)");
+    }
+
+    @Test
+    void fullLoadAgence() {
+        loadAgence(fullAgenceRepository, "IAgenceRepository (JpaRepository)");
+    }
+
+    @Test
+    void loadSortedAgences() {
+        List<Agence> agences = fullAgenceRepository.findAll(
+                Sort.by(Sort.Direction.DESC, "idAgence")
+        );
+
+        StringBuilder resultat = new StringBuilder();
+        agences.forEach(agence -> resultat
+                .append("Agence ")
+                .append(agence.getIdAgence())
+                .append(" - ")
+                .append(agence.getNom())
+                .append('\n'));
+
+        fail(resultat.toString());
+    }
+
+    @Test
+    void loadPagedAgences() {
+        Page<Agence> agences = fullAgenceRepository.findAll(
+                PageRequest.of(
+                        0,
+                        2,
+                        Sort.by(Sort.Direction.DESC, "idAgence")
+                )
+        );
+
+        StringBuilder resultat = new StringBuilder()
+                .append("Nombre total de pages : ")
+                .append(agences.getTotalPages())
+                .append('\n')
+                .append("Page en cours : ")
+                .append(agences.getNumber())
+                .append('\n');
+
+        agences.forEach(agence -> resultat
+                .append("Agence ")
+                .append(agence.getIdAgence())
+                .append(" - ")
+                .append(agence.getNom())
+                .append('\n'));
 
         fail(resultat.toString());
     }
