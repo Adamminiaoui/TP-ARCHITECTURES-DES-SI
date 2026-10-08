@@ -125,27 +125,32 @@ class AgenceTests {
     @Test
     void loadPagedAgences() {
         Page<Agence> agences = fullAgenceRepository.findAll(
-                PageRequest.of(
-                        0,
-                        2,
-                        Sort.by(Sort.Direction.DESC, "idAgence")
-                )
+                PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "idAgence"))
         );
 
-        StringBuilder resultat = new StringBuilder()
-                .append("Nombre total de pages : ")
+        StringBuilder resultat = new StringBuilder("Nombre total de pages : ")
                 .append(agences.getTotalPages())
-                .append('\n')
-                .append("Page en cours : ")
-                .append(agences.getNumber())
                 .append('\n');
 
-        agences.forEach(agence -> resultat
-                .append("Agence ")
-                .append(agence.getIdAgence())
-                .append(" - ")
-                .append(agence.getNom())
-                .append('\n'));
+        while (true) {
+
+            resultat.append("Page en cours : ")
+                    .append(agences.getNumber())
+                    .append('\n');
+
+            agences.forEach(agence -> resultat
+                    .append("Agence ")
+                    .append(agence.getIdAgence())
+                    .append(" - ")
+                    .append(agence.getNom())
+                    .append('\n'));
+
+            if (!agences.hasNext()) {
+                break;
+            }
+
+            agences = fullAgenceRepository.findAll(agences.nextPageable());
+        }
 
         fail(resultat.toString());
     }
