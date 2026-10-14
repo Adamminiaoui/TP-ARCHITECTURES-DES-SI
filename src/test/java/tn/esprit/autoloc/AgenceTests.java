@@ -7,11 +7,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.repository.CrudRepository;
+import org.springframework.stereotype.Repository;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.CategorieVehicule;
 import tn.esprit.autoloc.domain.StatutVehicule;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.repository.IAgenceRepository;
+import tn.esprit.autoloc.service.IAgenceService;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -26,6 +28,9 @@ class AgenceTests {
 
     @Autowired
     private IAgenceRepository fullAgenceRepository;
+
+    @Autowired
+    private IAgenceService agenceService;
 
     private void addAgence(CrudRepository<Agence, Long> repository) {
         int ms = (int) System.currentTimeMillis();
@@ -68,6 +73,17 @@ class AgenceTests {
     @Test
     void fullAddAgence() {
         addAgence(fullAgenceRepository);
+    }
+
+    @Test
+    void createAgence() {
+        Agence agence = new Agence();
+        agence.setNom("Agence Tunis");
+        agence.setVille("Tunis");
+        agence.setAdresse("1 Rue de Tunis");
+        agence.setTelephone("71111111");
+
+        agenceService.create(agence);
     }
 
     private void loadAgence(CrudRepository<Agence, Long> repository, String typeDepot) {
@@ -156,5 +172,6 @@ class AgenceTests {
     }
 }
 
+@Repository
 interface AgenceRepositoryMock extends CrudRepository<Agence, Long> {
 }
