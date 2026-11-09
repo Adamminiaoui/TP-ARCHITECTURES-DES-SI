@@ -1,5 +1,6 @@
 package tn.esprit.autoloc.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -40,6 +41,7 @@ public class Vehicule {
     private StatutVehicule statut;
 
     @ManyToOne
+    @JsonIgnore
     private Agence agence;
 
     @OneToMany(cascade = CascadeType.REMOVE, mappedBy = "vehicule", fetch = FetchType.LAZY)

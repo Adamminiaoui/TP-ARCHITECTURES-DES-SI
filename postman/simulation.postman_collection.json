@@ -1,0 +1,89 @@
+{
+  "info": {
+    "name": "AutoLoc - Simulation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "asiApiUrl",
+      "value": "http://localhost:8083/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "Simulation-STANDARD",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/agences/2/simuler?nbJours=30&offre=STANDARD"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Rapport textuel\", () => pm.expect(pm.response.text()).to.include(\"Total tarif :\"));",
+              "pm.test(\"Total STANDARD = 5400\", () => {",
+              "    const match = pm.response.text().match(/Total tarif :\\s*([\\d.]+)/);",
+              "    pm.expect(match, \"Montant present\").to.not.equal(null);",
+              "    pm.expect(Number(match[1])).to.be.closeTo(5400, 0.0001);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Simulation-WEEKEND",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/agences/2/simuler?nbJours=30&offre=WEEKEND"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Rapport textuel\", () => pm.expect(pm.response.text()).to.include(\"Total tarif :\"));",
+              "pm.test(\"Total WEEKEND = 4320\", () => {",
+              "    const match = pm.response.text().match(/Total tarif :\\s*([\\d.]+)/);",
+              "    pm.expect(match, \"Montant present\").to.not.equal(null);",
+              "    pm.expect(Number(match[1])).to.be.closeTo(4320, 0.0001);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Simulation-LONGUE_DUREE",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/agences/2/simuler?nbJours=30&offre=LONGUE_DUREE"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Rapport textuel\", () => pm.expect(pm.response.text()).to.include(\"Total tarif :\"));",
+              "pm.test(\"Total LONGUE_DUREE = 3937.5\", () => {",
+              "    const match = pm.response.text().match(/Total tarif :\\s*([\\d.]+)/);",
+              "    pm.expect(match, \"Montant present\").to.not.equal(null);",
+              "    pm.expect(Number(match[1])).to.be.closeTo(3937.5, 0.0001);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
