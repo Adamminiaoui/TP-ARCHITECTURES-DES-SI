@@ -1,0 +1,137 @@
+{
+  "info": {
+    "name": "AutoLoc - Employes Transaction",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "asiApiUrl",
+      "value": "http://localhost:8083/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 - Etat avant ajout",
+      "request": {
+        "method": "GET",
+        "url": "{{asiApiUrl}}/agences/26",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const agence = pm.response.json();",
+              "pm.collectionVariables.set(\"effectifAvantAjout\", agence.employes.length);",
+              "pm.test(\"Effectif coherent\", () => pm.expect(agence.effectif).to.equal(agence.employes.length));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Ajout deux employes valides",
+      "request": {
+        "method": "PUT",
+        "url": "{{asiApiUrl}}/agences/26/employes",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"agence\": {\n    \"nom\": \"Agence Transaction TP\",\n    \"ville\": \"Tunis\",\n    \"adresse\": \"1 Rue TP\",\n    \"telephone\": \"71123456\"\n  },\n  \"employes\": [\n    {\n      \"nom\": \"Ben Ali\",\n      \"prenom\": \"Amine\",\n      \"role\": \"AGENT\"\n    },\n    {\n      \"nom\": \"Trabelsi\",\n      \"prenom\": \"Sara\",\n      \"role\": \"GESTIONNAIRE\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const agence = pm.response.json();",
+              "pm.test(\"Deux nouveaux employes\", () => pm.expect(agence.employes.length).to.equal(Number(pm.collectionVariables.get(\"effectifAvantAjout\")) + 2));",
+              "pm.test(\"Effectif coherent\", () => pm.expect(agence.effectif).to.equal(agence.employes.length));",
+              "pm.test(\"Identifiants generes\", () => agence.employes.forEach(e => pm.expect(e.idEmploye).to.be.a(\"number\")));",
+              "pm.collectionVariables.set(\"agenceAvantErreur\", JSON.stringify(agence));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Deuxieme employe invalide",
+      "request": {
+        "method": "PUT",
+        "url": "{{asiApiUrl}}/agences/26/employes",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"agence\": {\n    \"nom\": \"Agence TP modification invalide\",\n    \"ville\": \"Tunis\",\n    \"adresse\": \"1 Rue TP\",\n    \"telephone\": \"71123456\"\n  },\n  \"employes\": [\n    {\n      \"nom\": \"AvantErreur\",\n      \"prenom\": \"Test\",\n      \"role\": \"AGENT\"\n    },\n    {\n      \"nom\": \"Trabelsi\",\n      \"prenom\": \"Sara\",\n      \"role\": \"\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Erreur attendue (handler global)\", () => pm.response.to.have.status(500));",
+              "pm.test(\"Message erreur\", () => pm.expect(pm.response.json().message).to.equal(\"Une erreur interne est survenue.\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Verification rollback",
+      "request": {
+        "method": "GET",
+        "url": "{{asiApiUrl}}/agences/26",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const avant = JSON.parse(pm.collectionVariables.get(\"agenceAvantErreur\"));",
+              "const apres = pm.response.json();",
+              "pm.test(\"Agence inchangee\", () => {",
+              "    [\"nom\", \"ville\", \"adresse\", \"telephone\", \"effectif\"].forEach(c => pm.expect(apres[c], c).to.equal(avant[c]));",
+              "});",
+              "pm.test(\"Aucun employe partiellement insere\", () => {",
+              "    const ids = a => a.employes.map(e => e.idEmploye).sort((a, b) => a - b);",
+              "    pm.expect(ids(apres)).to.deep.equal(ids(avant));",
+              "});",
+              "pm.test(\"Effectif coherent\", () => pm.expect(apres.effectif).to.equal(apres.employes.length));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package tn.esprit.autoloc.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.domain.Equipement;
 import tn.esprit.autoloc.repository.IEquipementRepository;
@@ -11,6 +12,14 @@ public class BasicEquipementServiceImpl extends GenericServiceImpl<Equipement, L
 
     public BasicEquipementServiceImpl(IEquipementRepository repository) {
         super(repository);
+    }
+
+    @Override
+    @Transactional
+    public void deleteById(Long id) {
+        var equipement = findById(id);
+        equipement.getVehicules().forEach(vehicule -> vehicule.getEquipements().remove(equipement));
+        repository.delete(equipement);
     }
 
     @Override

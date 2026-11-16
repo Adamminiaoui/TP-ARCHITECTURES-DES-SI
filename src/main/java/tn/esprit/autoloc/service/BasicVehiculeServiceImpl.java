@@ -1,24 +1,34 @@
 package tn.esprit.autoloc.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.calcul.VehiculeOffre;
 import tn.esprit.autoloc.calcul.ITarifStrategy;
 import tn.esprit.autoloc.domain.Vehicule;
+import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.repository.IAgenceRepository;
+import tn.esprit.autoloc.repository.IEquipementRepository;
 import tn.esprit.autoloc.repository.IVehiculeRepository;
 
 import java.util.Map;
 
 @Service
-public class BasicVehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long>
+public class  BasicVehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long>
         implements IVehiculeService {
 
     private final Map<String, ITarifStrategy> strategies;
+    private final IAgenceRepository agenceRepository;
+    private final IEquipementRepository equipementRepository;
 
     public BasicVehiculeServiceImpl(IVehiculeRepository repository,
-                                    Map<String, ITarifStrategy> strategies) {
+                                    Map<String, ITarifStrategy> strategies,
+                                    IAgenceRepository agenceRepository,
+                                    IEquipementRepository equipementRepository) {
         super(repository);
         this.strategies = strategies;
+        this.agenceRepository = agenceRepository;
+        this.equipementRepository = equipementRepository;
     }
 
     @Override
@@ -52,6 +62,32 @@ public class BasicVehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long>
         target.setTarifJournalier(source.getTarifJournalier());
         target.setStatut(source.getStatut());
         target.setAgence(source.getAgence());
+    }
+
+    @Override
+    public void desaffecter(Long id) {
+        var vehicule = findById(id);
+        vehicule.setAgence(null);
+        repository.save(vehicule);
+    }
+
+    @Override
+    public void affecter(Long idVehicule, Long idAgence) {
+        var vehicule = findById(idVehicule);
+        var agence = agenceRepository.findById(idAgence)
+                .orElseThrow(() -> new ResourceNotFoundException("Agence", String.valueOf(idAgence)));
+        vehicule.setAgence(agence);
+        repository.save(vehicule);
+    }
+
+    @Override
+    @Transactional
+    public void affecterEquipement(Long idVehicule, Long idEquipement) {
+        var vehicule = findById(idVehicule);
+        var equipement = equipementRepository.findById(idEquipement)
+                .orElseThrow(() -> new ResourceNotFoundException("Equipement", String.valueOf(idEquipement)));
+        vehicule.getEquipements().add(equipement);
+        repository.save(vehicule);
     }
 
     @Override

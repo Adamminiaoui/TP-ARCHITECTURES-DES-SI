@@ -1,0 +1,20 @@
+{
+  "agence": {
+    "nom": "Agence Transaction TP",
+    "ville": "Tunis",
+    "adresse": "1 Rue TP",
+    "telephone": "71123456"
+  },
+  "employes": [
+    {
+      "nom": "Ben Ali",
+      "prenom": "Amine",
+      "role": "AGENT"
+    },
+    {
+      "nom": "Trabelsi",
+      "prenom": "Sara",
+      "role": "GESTIONNAIRE"
+    }
+  ]
+}

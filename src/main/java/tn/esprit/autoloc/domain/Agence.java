@@ -1,5 +1,6 @@
 package tn.esprit.autoloc.domain;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -21,7 +22,7 @@ import java.util.Set;
 @Table(name = "agence")
 @Getter
 @Setter
-@NoArgsConstructor
+@NoArgsConstructor(onConstructor_ = @JsonCreator)
 @AllArgsConstructor
 public class Agence {
 
@@ -41,9 +42,22 @@ public class Agence {
     @Column(length = 20)
     private String telephone;
 
+    @Column
+    private int effectif;
+
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "agence", fetch = FetchType.EAGER)
     private Set<Vehicule> vehicules = new HashSet<>();
 
     @OneToMany(mappedBy = "agence", fetch = FetchType.LAZY)
     private Set<Employe> employes = new HashSet<>();
+
+    public void addEmploye(Employe employe) {
+        employe.setAgence(this);
+    }
+
+    public void removeEmploye(Employe employe) {
+        if (employe.getAgence() == this) {
+            employe.setAgence(null);
+        }
+    }
 }

@@ -1,0 +1,57 @@
+{
+  "info": {
+    "name": "AutoLoc - Desaffectation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "asiApiUrl",
+      "value": "http://localhost:8083/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "Desaffectation-vehicule",
+      "request": {
+        "method": "PUT",
+        "url": "{{asiApiUrl}}/vehicules/10/desaffecter",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Corps vide\", () => pm.expect(pm.response.text()).to.equal(\"\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verification-desaffectation",
+      "request": {
+        "method": "GET",
+        "url": "{{asiApiUrl}}/agences/8",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vehicule 10 absent de agence 8\", () => {",
+              "    const ids = pm.response.json().vehicules.map(v => v.idVehicule);",
+              "    pm.expect(ids).to.not.include(10);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

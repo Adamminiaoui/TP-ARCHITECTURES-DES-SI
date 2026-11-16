@@ -8,6 +8,8 @@ import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.io.*;
 import tn.esprit.autoloc.repository.IAgenceRepository;
+import tn.esprit.autoloc.repository.IEmployeRepository;
+import tn.esprit.autoloc.repository.IEquipementRepository;
 import tn.esprit.autoloc.repository.IVehiculeRepository;
 import tn.esprit.autoloc.service.*;
 
@@ -23,9 +25,12 @@ class SimulationTests {
         context.getEnvironment().getPropertySources().addFirst(
                 new MapPropertySource("test", Map.of("autoloc.rapport.console", console)));
         context.registerBean(IAgenceRepository.class, () -> mock(IAgenceRepository.class));
+        context.registerBean(IEmployeRepository.class, () -> mock(IEmployeRepository.class));
+        context.registerBean(IEquipementRepository.class, () -> mock(IEquipementRepository.class));
         context.registerBean(IVehiculeRepository.class, () -> mock(IVehiculeRepository.class));
         context.register(TarifStandard.class, TarifWeekend.class, TarifLongueDuree.class,
                 BasicVehiculeServiceImpl.class, BasicAgenceServiceImpl.class, AgenceServiceImpl.class,
+                BasicEmployeServiceImpl.class,
                 RapportTextuel.class, RapportConsoleDecorator.class, RapportFactory.class);
         context.refresh();
         return context;

@@ -1,5 +1,6 @@
 package tn.esprit.autoloc.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -34,5 +35,16 @@ public class Employe {
     private String role;
 
     @ManyToOne
+    @JsonIgnore
     private Agence agence;
+
+    public void setAgence(Agence agence) {
+        if (this.agence != null) {
+            this.agence.getEmployes().remove(this);
+        }
+        this.agence = agence;
+        if (agence != null) {
+            agence.getEmployes().add(this);
+        }
+    }
 }

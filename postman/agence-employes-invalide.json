@@ -1,0 +1,20 @@
+{
+  "agence": {
+    "nom": "Agence TP modification invalide",
+    "ville": "Tunis",
+    "adresse": "1 Rue TP",
+    "telephone": "71123456"
+  },
+  "employes": [
+    {
+      "nom": "AvantErreur",
+      "prenom": "Test",
+      "role": "AGENT"
+    },
+    {
+      "nom": "Trabelsi",
+      "prenom": "Sara",
+      "role": ""
+    }
+  ]
+}

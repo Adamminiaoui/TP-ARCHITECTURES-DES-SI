@@ -16,8 +16,8 @@ public class AgenceServiceImpl extends BasicAgenceServiceImpl implements ISimula
     private final RapportFactory rapportFactory;
 
     public AgenceServiceImpl(IAgenceRepository repository, IVehiculeService vehiculeService,
-                             RapportFactory rapportFactory) {
-        super(repository);
+                             RapportFactory rapportFactory, IEmployeService employeService) {
+        super(repository, employeService);
         this.vehiculeService = vehiculeService;
         this.rapportFactory = rapportFactory;
     }

@@ -1,16 +1,34 @@
 package tn.esprit.autoloc.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.domain.Agence;
+import tn.esprit.autoloc.domain.Employe;
+import java.util.List;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 
 @Service
 public class BasicAgenceServiceImpl extends GenericServiceImpl<Agence, Long>
         implements IAgenceService {
 
-    public BasicAgenceServiceImpl(IAgenceRepository repository) {
+    private final IEmployeService employeService;
+
+    public BasicAgenceServiceImpl(IAgenceRepository repository, IEmployeService employeService) {
         super(repository);
+        this.employeService = employeService;
+    }
+
+    @Override
+    @Transactional
+    public Agence updateAvecEmployes(Long id, Agence agence, List<Employe> employes) {
+        var agenceExistante = update(id, agence);
+        for (var employe : employes) {
+            agenceExistante.addEmploye(employe);
+            employeService.create(employe);
+        }
+        agenceExistante.setEffectif(agenceExistante.getEmployes().size());
+        return repository.save(agenceExistante);
     }
 
     @Override
