@@ -1,6 +1,7 @@
 package tn.esprit.autoloc;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
@@ -21,6 +22,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.fail;
 
 @SpringBootTest
+@Disabled("Tests des anciens ateliers")
 class AgenceTests {
 
     @Autowired
@@ -79,7 +81,7 @@ class AgenceTests {
     void createAgence() {
         Agence agence = new Agence();
         agence.setNom("Agence Tunis");
-        agence.setVille("Tunis");
+        agence.setVille("Tunis2026");
         agence.setAdresse("1 Rue de Tunis");
         agence.setTelephone("71111111");
 

@@ -7,13 +7,13 @@ import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import java.util.List;
 
 @RequiredArgsConstructor
-public abstract class GenericServiceImpl<T, ID> implements IGenericService<T, ID> {
+public abstract class GenericServiceImpl<T, K> implements IGenericService<T, K> {
 
-    protected final JpaRepository<T, ID> repository;
+    protected final JpaRepository<T, K> repository;
 
     protected abstract String getEntityName();
 
-    protected abstract ID getId(T entity);
+    protected abstract K getId(T entity);
 
     protected abstract void setFields(T source, T target);
 
@@ -31,7 +31,7 @@ public abstract class GenericServiceImpl<T, ID> implements IGenericService<T, ID
     }
 
     @Override
-    public T findById(ID id) {
+    public T findById(K id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         getEntityName(), String.valueOf(id)));
@@ -43,7 +43,7 @@ public abstract class GenericServiceImpl<T, ID> implements IGenericService<T, ID
     }
 
     @Override
-    public T update(ID id, T entity) {
+    public T update(K id, T entity) {
         T existingEntity = findById(id);
 
         if (!check(entity, false)) {
@@ -55,7 +55,7 @@ public abstract class GenericServiceImpl<T, ID> implements IGenericService<T, ID
     }
 
     @Override
-    public void deleteById(ID id) {
+    public void deleteById(K id) {
         if (!repository.existsById(id)) {
             throw new ResourceNotFoundException(getEntityName(), String.valueOf(id));
         }

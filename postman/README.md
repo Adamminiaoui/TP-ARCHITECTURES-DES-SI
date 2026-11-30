@@ -1,3 +1,30 @@
+# Atelier chapitre 10 : DTO et validations
+
+Dans Postman : **AutoLoc-API > DTO & Validators**, environnement **local**.
+Variable `asiApiUrl` : `http://localhost:8083/api`.
+Executer les 14 requetes dans l'ordre : **31 assertions passent**.
+
+- Liste des agences : JSON DTO, HTTP 200, relations sans cycle.
+- Creation et modification du vehicule valides : HTTP 200.
+- Donnees invalides : HTTP 400, champs et messages dans `message`.
+- Apres une modification invalide : les donnees sont inchangees.
+- Le vehicule temporaire est supprime par les deux dernieres requetes.
+
+Les neuf DTO sont dans `web.dto` et le mapper MapStruct dans `web.mapper`.
+Les controles sont actives sur les API existantes des agences, vehicules et
+equipements, ainsi que les employes imbriques. Les autres DTO sont prets
+pour leurs futurs controleurs. Le paiement reste en lecture seule.
+
+```powershell
+.\mvnw.cmd clean install
+postman collection run postman/dto-validators.postman_collection.json
+```
+
+Verification du 30 novembre 2026 : 11 tests Java reussis, 7 anciens tests
+desactives ; 31 assertions DTO et 9 assertions de simulation reussies.
+L'analyse Java du moteur SonarQube installe dans IntelliJ ne signale aucune
+anomalie : voir `SonarQubeAnalyze.md`.
+
 # Simulation des agences
 
 Demarrer MySQL dans XAMPP, puis une seule instance de AutolocApiApplication.
@@ -30,6 +57,5 @@ Tests des strategies, du choix Spring et des deux rapports :
 npx.cmd --yes newman run postman/simulation.postman_collection.json
 ```
 
-Les anciens tests de lecture dans AgenceTests utilisent volontairement fail()
-pour afficher leurs resultats : ils ne font pas partie de cette verification.
+Les anciens tests AgenceTests sont desactives.
 createAgence reste sans assertion.

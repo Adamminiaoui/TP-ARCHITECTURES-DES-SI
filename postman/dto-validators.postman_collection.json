@@ -1,0 +1,443 @@
+{
+  "info": {
+    "name": "AutoLoc - DTO & Validators",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Atelier chapitre 10 : DTO MapStruct, validations, messages 400, absence de modification invalide. Les donnees de test du vehicule sont nettoyees en fin de run."
+  },
+  "variable": [
+    {
+      "key": "asiApiUrl",
+      "value": "http://localhost:8083/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Liste agences DTO",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/agences"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const agences = pm.response.json();",
+              "pm.test(\"Liste JSON\", () => pm.expect(agences).to.be.an(\"array\").that.is.not.empty);",
+              "pm.collectionVariables.set(\"dtoAgenceId\", agences[0].idAgence);",
+              "pm.collectionVariables.set(\"dtoAgenceAvant\", JSON.stringify(agences[0]));",
+              "pm.test(\"Relations sans cycle\", () => agences.forEach(a => {",
+              "    a.vehicules.forEach(v => {",
+              "        pm.expect(v).to.not.have.property(\"agence\");",
+              "        pm.expect(v.idAgence).to.equal(a.idAgence);",
+              "    });",
+              "}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Creation vehicule valide",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{asiApiUrl}}/vehicules",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"{{dtoImmatriculation}}\",\n  \"marque\": \"Toyota\",\n  \"modele\": \"Yaris\",\n  \"categorie\": \"CITADINE\",\n  \"tarifJournalier\": 100,\n  \"statut\": \"DISPONIBLE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"dtoImmatriculation\", \"DTO-\" + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const v = pm.response.json();",
+              "pm.test(\"Identifiant genere\", () => pm.expect(v.idVehicule).to.be.a(\"number\"));",
+              "pm.test(\"Vehicule sans agence\", () => pm.expect(v.idAgence).to.equal(null));",
+              "pm.collectionVariables.set(\"dtoVehiculeId\", v.idVehicule);",
+              "pm.collectionVariables.set(\"dtoVehiculeAvant\", JSON.stringify(v));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Consultation vehicule DTO",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/{{dtoVehiculeId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Immatriculation conservee\", () => pm.expect(pm.response.json().immatriculation).to.equal(pm.collectionVariables.get(\"dtoImmatriculation\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Creation vehicule invalide",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{asiApiUrl}}/vehicules",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"\",\n  \"marque\": \"\",\n  \"modele\": \"\",\n  \"categorie\": null,\n  \"tarifJournalier\": -10,\n  \"statut\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Message de validation\", () => pm.expect(pm.response.json().message).to.include(\"L'immatriculation est obligatoire\"));",
+              "pm.test(\"Tous les champs invalides sont signales\", () => {",
+              "    const message = pm.response.json().message;",
+              "    [\"marque\", \"modele\", \"categorie\", \"tarifJournalier\", \"statut\"].forEach(champ => pm.expect(message).to.include(champ));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Modification vehicule invalide",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{asiApiUrl}}/vehicules/{{dtoVehiculeId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"IMMATRICULATION-TROP-LONGUE\",\n  \"marque\": \"Toyota\",\n  \"modele\": \"Yaris\",\n  \"categorie\": \"CITADINE\",\n  \"tarifJournalier\": 0,\n  \"statut\": \"DISPONIBLE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Message de validation\", () => pm.expect(pm.response.json().message).to.include(\"20 caractères\"));",
+              "pm.test(\"Tarif invalide signale\", () => pm.expect(pm.response.json().message).to.include(\"strictement positif\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Verification modification refusee",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/{{dtoVehiculeId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const avant = JSON.parse(pm.collectionVariables.get(\"dtoVehiculeAvant\"));",
+              "pm.test(\"Vehicule inchange\", () => {",
+              "    const apres = pm.response.json();",
+              "    [\"immatriculation\", \"tarifJournalier\", \"marque\", \"modele\"].forEach(champ => pm.expect(apres[champ]).to.equal(avant[champ]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Modification vehicule valide",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{asiApiUrl}}/vehicules/{{dtoVehiculeId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"{{dtoImmatriculation}}\",\n  \"marque\": \"Toyota\",\n  \"modele\": \"Yaris\",\n  \"categorie\": \"CITADINE\",\n  \"tarifJournalier\": 120,\n  \"statut\": \"DISPONIBLE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Tarif modifie\", () => pm.expect(pm.response.json().tarifJournalier).to.equal(120));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Enumeration invalide",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{asiApiUrl}}/vehicules",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"{{dtoImmatriculation}}\",\n  \"marque\": \"Toyota\",\n  \"modele\": \"Yaris\",\n  \"categorie\": \"INCONNUE\",\n  \"tarifJournalier\": 100,\n  \"statut\": \"DISPONIBLE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Message de validation\", () => pm.expect(pm.response.json().message).to.include(\"énumération invalide\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Employe imbrique invalide",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{asiApiUrl}}/agences/{{dtoAgenceId}}/employes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"agence\": {\n    \"nom\": \"Nom qui ne doit pas etre enregistre\",\n    \"ville\": \"Tunis\",\n    \"adresse\": \"1 Rue TP\",\n    \"telephone\": \"71123456\"\n  },\n  \"employes\": [\n    {\n      \"nom\": \"Test\",\n      \"prenom\": \"Amine\",\n      \"role\": \"AGENT\"\n    },\n    {\n      \"nom\": \"Invalide\",\n      \"prenom\": \"Test\",\n      \"role\": \"\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Message de validation\", () => pm.expect(pm.response.json().message).to.include(\"employes[1].role\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Agence inchangee",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/agences/{{dtoAgenceId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const avant = JSON.parse(pm.collectionVariables.get(\"dtoAgenceAvant\"));",
+              "const apres = pm.response.json();",
+              "pm.test(\"Agence et employes inchanges\", () => {",
+              "    [\"nom\", \"ville\", \"adresse\", \"telephone\", \"effectif\"].forEach(champ => pm.expect(apres[champ]).to.equal(avant[champ]));",
+              "    const ids = a => a.employes.map(e => e.idEmploye).sort((a,b) => a-b);",
+              "    pm.expect(ids(apres)).to.deep.equal(ids(avant));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Agence invalide",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{asiApiUrl}}/agences",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom\": \"\",\n  \"ville\": \"\",\n  \"adresse\": \"\",\n  \"telephone\": \"\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Message de validation\", () => pm.expect(pm.response.json().message).to.include(\"Le nom est obligatoire\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Equipement invalide",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{asiApiUrl}}/equipements",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"libelle\": \"\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Message de validation\", () => pm.expect(pm.response.json().message).to.include(\"Le libellé est obligatoire\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Nettoyage vehicule test",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/{{dtoVehiculeId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - Verification nettoyage",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/{{dtoVehiculeId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Vehicule test supprime\", () => pm.expect(pm.response.json().message).to.include(\"Vehicule introuvable\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

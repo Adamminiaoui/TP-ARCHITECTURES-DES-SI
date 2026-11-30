@@ -97,8 +97,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Erreur attendue (handler global)\", () => pm.response.to.have.status(500));",
-              "pm.test(\"Message erreur\", () => pm.expect(pm.response.json().message).to.equal(\"Une erreur interne est survenue.\"));"
+              "pm.test(\"Erreur de validation 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Message du role invalide\", () => pm.expect(pm.response.json().message).to.include(\"employes[1].role\"));"
             ]
           }
         }

@@ -96,6 +96,6 @@ public class  BasicVehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long
                 || nombreJours <= 0 || offre == null) {
             throw new IllegalArgumentException("Véhicule, nombre de jours ou offre invalide");
         }
-        return strategies.get(offre.name()).calculer(vehicule, nombreJours);
+        return strategies.get(offre.getBeanName()).calculer(vehicule, nombreJours);
     }
 }

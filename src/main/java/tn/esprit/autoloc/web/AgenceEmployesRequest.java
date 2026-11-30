@@ -1,8 +1,12 @@
 package tn.esprit.autoloc.web;
 
-import tn.esprit.autoloc.domain.Agence;
-import tn.esprit.autoloc.domain.Employe;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import tn.esprit.autoloc.web.dto.AgenceDTO;
+import tn.esprit.autoloc.web.dto.EmployeDTO;
 import java.util.List;
 
-public record AgenceEmployesRequest(Agence agence, List<Employe> employes) {
+public record AgenceEmployesRequest(
+        @NotNull @Valid AgenceDTO agence,
+        @NotNull List<@NotNull @Valid EmployeDTO> employes) {
 }

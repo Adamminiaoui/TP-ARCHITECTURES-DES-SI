@@ -1,8 +1,8 @@
 package tn.esprit.autoloc.service;
 
-public interface IUpdateDeleteService<T, ID> {
+public interface IUpdateDeleteService<T, K> {
 
-    T update(ID id, T entity);
+    T update(K id, T entity);
 
-    void deleteById(ID id);
+    void deleteById(K id);
 }

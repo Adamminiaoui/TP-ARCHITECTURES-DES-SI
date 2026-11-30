@@ -66,9 +66,10 @@ class AgenceEmployesTests {
 
     @Test
     void deuxiemeEmployeInvalideAnnuleToutesLesModifications() {
+        var modification = agence("Ne doit pas etre conservee");
+        var employes = List.of(employe("Valide", "AGENT"), employe("Invalide", ""));
         assertThrows(IllegalArgumentException.class, () ->
-                service.updateAvecEmployes(id, agence("Ne doit pas etre conservee"),
-                        List.of(employe("Valide", "AGENT"), employe("Invalide", ""))));
+                service.updateAvecEmployes(id, modification, employes));
 
         var apres = repository.findById(id).orElseThrow();
         assertEquals("Avant modification", apres.getNom());

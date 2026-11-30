@@ -33,7 +33,7 @@ Executer les quatre requetes dans l'ordre :
 
 1. Etat avant ajout : memorise le nombre d'employes.
 2. Ajout deux employes valides : HTTP 200, deux insertions, effectif coherent.
-3. Deuxieme employe invalide : HTTP 500 attendu avec le handler global fourni.
+3. Deuxieme employe invalide : HTTP 400 avec le message du champ employes[1].role.
 4. Verification rollback : HTTP 200, nom/effectif et identifiants des employes
    identiques a l'etat avant erreur.
 
@@ -61,6 +61,7 @@ SET effectif = (SELECT COUNT(*) FROM employe e WHERE e.agence_id_agence = a.id_a
 WHERE effectif IS NULL;
 ```
 
-Pour le JSON, @JsonCreator choisit le constructeur sans argument d'Agence :
-effectif est initialise a 0 s'il n'est pas fourni.
-@JsonIgnore sur Employe.agence evite le cycle JSON agence/employe.
+Depuis le chapitre 10, le JSON utilise AgenceDTO et EmployeDTO avec MapStruct.
+La validation @Valid refuse les employes invalides avant l'appel du service.
+La transaction protege toujours les insertions en cas d'erreur dans le service.
+Les relations dans les DTO utilisent des identifiants et evitent les cycles.

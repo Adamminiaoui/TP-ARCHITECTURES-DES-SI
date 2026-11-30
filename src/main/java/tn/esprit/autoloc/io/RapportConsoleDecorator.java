@@ -1,9 +1,11 @@
 package tn.esprit.autoloc.io;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 @Component
+@Slf4j
 public class RapportConsoleDecorator implements IRapport {
     private final IRapport rapport;
 
@@ -13,7 +15,7 @@ public class RapportConsoleDecorator implements IRapport {
 
     @Override
     public String generer(String entete, double total) {
-        System.out.println(entete);
+        log.info("{}", entete);
         return rapport.generer("", total);
     }
 }
