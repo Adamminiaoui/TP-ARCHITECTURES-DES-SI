@@ -10,11 +10,13 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
 import tn.esprit.autoloc.service.IVehiculeService;
 import tn.esprit.autoloc.web.dto.VehiculeDTO;
 import tn.esprit.autoloc.web.mapper.AutolocMapper;
 
 import java.util.List;
+import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/vehicules")
@@ -32,6 +34,36 @@ public class VehiculeController {
     @GetMapping("/{id}")
     public VehiculeDTO findById(@PathVariable Long id) {
         return mapper.toDto(vehiculeService.findById(id));
+    }
+
+    @GetMapping("/tarif-min")
+    public List<VehiculeDTO> chercherTarifMinimum(@RequestParam BigDecimal montant) {
+        return mapper.toVehiculeDtos(vehiculeService.chercherTarifMinimum(montant));
+    }
+
+    @GetMapping("/immatriculation/{immatriculation}")
+    public VehiculeDTO chercherParImmatriculation(@PathVariable String immatriculation) {
+        return mapper.toDto(vehiculeService.chercherParImmatriculation(immatriculation));
+    }
+
+    @GetMapping("/agence-effectif")
+    public List<VehiculeDTO> chercherParEffectif(@RequestParam int min) {
+        return mapper.toVehiculeDtos(vehiculeService.chercherParEffectif(min));
+    }
+
+    @GetMapping("/marques")
+    public List<String> listerMarques() {
+        return vehiculeService.listerMarques();
+    }
+
+    @GetMapping("/tarif-superieur-moyenne")
+    public List<VehiculeDTO> chercherAuDessusDeLaMoyenne() {
+        return mapper.toVehiculeDtos(vehiculeService.chercherAuDessusDeLaMoyenne());
+    }
+
+    @PostMapping("/defaut")
+    public VehiculeDTO ajouterParDefaut() {
+        return mapper.toDto(vehiculeService.ajouterParDefaut());
     }
 
     @PostMapping

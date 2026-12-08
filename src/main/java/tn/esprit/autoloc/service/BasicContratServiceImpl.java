@@ -3,13 +3,22 @@ package tn.esprit.autoloc.service;
 import org.springframework.stereotype.Service;
 import tn.esprit.autoloc.domain.Contrat;
 import tn.esprit.autoloc.repository.IContratRepository;
+import java.util.List;
 
 @Service
 public class BasicContratServiceImpl extends GenericServiceImpl<Contrat, Long>
         implements IContratService {
 
+    private final IContratRepository contratRepository;
+
     public BasicContratServiceImpl(IContratRepository repository) {
         super(repository);
+        this.contratRepository = repository;
+    }
+
+    @Override
+    public List<Contrat> chercherSignesCetteAnnee() {
+        return contratRepository.chercherSignesCetteAnnee();
     }
 
     @Override

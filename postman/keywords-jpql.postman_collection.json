@@ -1,0 +1,407 @@
+{
+  "info": {
+    "name": "AutoLoc - Chapitre 11 Keywords & JPQL",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Atelier chapitre 11. Requêtes sur la base locale, assertions et nettoyage du véhicule créé par défaut. Exécuter dans l'ordre."
+  },
+  "variable": [
+    {
+      "key": "asiApiUrl",
+      "value": "http://localhost:8083/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Préparer agences",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/agences"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Liste JSON\", () => pm.expect(data).to.be.an(\"array\"));",
+              "const counts = {};",
+              "data.forEach(a => counts[a.nom] = (counts[a.nom] || 0) + 1);",
+              "const unique = data.find(a => counts[a.nom] === 1);",
+              "const multiple = data.find(a => counts[a.nom] > 1);",
+              "pm.test(\"Noms unique et multiple disponibles\", () => {pm.expect(unique).to.exist; pm.expect(multiple).to.exist;});",
+              "pm.collectionVariables.set(\"chap11UniqueNom\", encodeURIComponent(unique.nom));",
+              "pm.collectionVariables.set(\"chap11MultipleNom\", encodeURIComponent(multiple.nom));",
+              "pm.collectionVariables.set(\"chap11UniqueId\", unique.idAgence);",
+              "pm.collectionVariables.set(\"chap11Adresse\", data[0].adresse.slice(0, 3));",
+              "pm.collectionVariables.set(\"chap11Agences\", JSON.stringify(data));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Nom exact unique",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/agences/nom/{{chap11UniqueNom}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Agence unique\", () => pm.expect(pm.response.json().idAgence).to.equal(Number(pm.collectionVariables.get(\"chap11UniqueId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Nom introuvable",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/agences/nom/CHAP11-INEXISTANT-123"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Message nom\", () => pm.expect(pm.response.json().message).to.include(\"nom\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Nom multiple",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/agences/nom/{{chap11MultipleNom}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Plusieurs agences\", () => pm.expect(pm.response.json().message).to.include(\"Plusieurs\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Adresse partielle",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/agences/adresse?partie={{chap11Adresse}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Liste JSON\", () => pm.expect(data).to.be.an(\"array\"));",
+              "pm.test(\"Adresse contenue\", () => {pm.expect(data.length).to.be.above(0); data.forEach(a => pm.expect(a.adresse.toLowerCase()).to.include(pm.collectionVariables.get(\"chap11Adresse\").toLowerCase()));});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Préparer véhicules",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Liste JSON\", () => pm.expect(data).to.be.an(\"array\"));",
+              "pm.test(\"Véhicules disponibles\", () => pm.expect(data.length).to.be.above(0));",
+              "pm.collectionVariables.set(\"chap11Immatriculation\", encodeURIComponent(data[0].immatriculation));",
+              "pm.collectionVariables.set(\"chap11VehiculeId\", data[0].idVehicule);",
+              "pm.collectionVariables.set(\"chap11Tarif\", data[0].tarifJournalier);",
+              "pm.collectionVariables.set(\"chap11Moyenne\", data.reduce((s,v) => s + v.tarifJournalier, 0) / data.length);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Tarif minimum décroissant",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/tarif-min?montant={{chap11Tarif}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Liste JSON\", () => pm.expect(data).to.be.an(\"array\"));",
+              "pm.test(\"Tarifs filtrés et triés\", () => data.forEach((v,i) => {pm.expect(v.tarifJournalier).to.be.at.least(Number(pm.collectionVariables.get(\"chap11Tarif\"))); if (i) pm.expect(data[i-1].tarifJournalier).to.be.at.least(v.tarifJournalier);}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Immatriculation existante",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/immatriculation/{{chap11Immatriculation}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Même véhicule\", () => pm.expect(pm.response.json().idVehicule).to.equal(Number(pm.collectionVariables.get(\"chap11VehiculeId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Immatriculation absente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/immatriculation/CHAP11-ABSENT-123"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Message immatriculation\", () => pm.expect(pm.response.json().message).to.include(\"immatriculation\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Effectif minimum",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/agence-effectif?min=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Liste JSON\", () => pm.expect(data).to.be.an(\"array\"));",
+              "pm.test(\"Véhicules affectés\", () => data.forEach(v => pm.expect(v.idAgence).to.be.a(\"number\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Marques distinctes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/marques"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Liste JSON\", () => pm.expect(data).to.be.an(\"array\"));",
+              "pm.test(\"Marques distinctes et triées\", () => {pm.expect(data).to.deep.equal([...new Set(data)].sort());});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Tarif supérieur à la moyenne",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/tarif-superieur-moyenne"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Liste JSON\", () => pm.expect(data).to.be.an(\"array\"));",
+              "pm.test(\"Au-dessus de la moyenne et triés\", () => data.forEach((v,i) => {pm.expect(v.tarifJournalier).to.be.above(Number(pm.collectionVariables.get(\"chap11Moyenne\"))); if (i) pm.expect(data[i-1].tarifJournalier).to.be.at.least(v.tarifJournalier);}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Agences et nombre de véhicules",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/agences/avec-nombre-vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Liste JSON\", () => pm.expect(data).to.be.an(\"array\"));",
+              "pm.test(\"Comptage exact\", () => {const agences = JSON.parse(pm.collectionVariables.get(\"chap11Agences\")); pm.expect(data.length).to.equal(agences.length); data.forEach(a => {const original = agences.find(x => x.idAgence === a.idAgence); pm.expect(a.nombreVehicules).to.equal(original.vehicules.length);});});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - Ajouter véhicule par défaut",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/defaut"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const v = pm.response.json();",
+              "pm.test(\"Véhicule daté et valide\", () => {pm.expect(v.immatriculation).to.include(new Date().getFullYear().toString()); pm.expect(v.statut).to.equal(\"DISPONIBLE\"); pm.expect(v.idVehicule).to.be.a(\"number\");});",
+              "pm.collectionVariables.set(\"chap11DefautId\", v.idVehicule);",
+              "pm.collectionVariables.set(\"chap11DefautImmat\", v.immatriculation);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 - Vérifier véhicule ajouté",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/immatriculation/{{chap11DefautImmat}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Véhicule créé retrouvé\", () => pm.expect(pm.response.json().idVehicule).to.equal(Number(pm.collectionVariables.get(\"chap11DefautId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 - Nettoyer véhicule de test",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/{{chap11DefautId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 - Contrats année courante",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/contrats/annee-courante"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Liste JSON\", () => pm.expect(data).to.be.an(\"array\"));",
+              "pm.test(\"Dates dans l'année courante\", () => data.forEach(c => pm.expect(new Date(c.dateSignature).getFullYear()).to.equal(new Date().getFullYear())));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 - Vérifier nettoyage",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{asiApiUrl}}/vehicules/{{chap11DefautId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

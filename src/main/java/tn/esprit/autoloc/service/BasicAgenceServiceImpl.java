@@ -7,16 +7,41 @@ import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import java.util.List;
 import tn.esprit.autoloc.repository.IAgenceRepository;
+import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
+import tn.esprit.autoloc.exception.MultipleResultsException;
+import tn.esprit.autoloc.exception.ResourceNotFoundException;
 
 @Service
 public class BasicAgenceServiceImpl extends GenericServiceImpl<Agence, Long>
         implements IAgenceService {
 
+    private final IAgenceRepository agenceRepository;
     private final IEmployeService employeService;
 
     public BasicAgenceServiceImpl(IAgenceRepository repository, IEmployeService employeService) {
         super(repository);
+        this.agenceRepository = repository;
         this.employeService = employeService;
+    }
+
+    @Override
+    public Agence chercherParNom(String nom) {
+        if (!Utils.isNotEmpty(nom)) throw new IllegalArgumentException("Le nom est obligatoire");
+        var agences = agenceRepository.findByNom(nom);
+        if (agences.isEmpty()) throw new ResourceNotFoundException("Agence", "nom", nom);
+        if (agences.size() > 1) throw new MultipleResultsException("agences", "nom", nom);
+        return agences.get(0);
+    }
+
+    @Override
+    public List<Agence> chercherParAdresse(String partie) {
+        if (!Utils.isNotEmpty(partie)) throw new IllegalArgumentException("L'adresse est obligatoire");
+        return agenceRepository.findByAdresseContainingIgnoreCase(partie);
+    }
+
+    @Override
+    public List<AgenceVehiculeCountDTO> compterVehicules() {
+        return agenceRepository.compterVehicules();
     }
 
     @Override

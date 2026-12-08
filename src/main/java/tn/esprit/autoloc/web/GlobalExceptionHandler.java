@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.exception.MultipleResultsException;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -60,6 +61,14 @@ public class GlobalExceptionHandler {
         );
 
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(MultipleResultsException.class)
+    public ResponseEntity<ErrorResponse> handleMultipleResults(
+            MultipleResultsException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(
+                LocalDateTime.now(TIME_ZONE), HttpStatus.CONFLICT.value(),
+                "Conflict", ex.getMessage(), request.getRequestURI()));
     }
 
     @ExceptionHandler(Exception.class)

@@ -11,12 +11,22 @@ import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.repository.IEquipementRepository;
 import tn.esprit.autoloc.repository.IVehiculeRepository;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import tn.esprit.autoloc.domain.CategorieVehicule;
+import tn.esprit.autoloc.domain.StatutVehicule;
 
 @Service
 public class  BasicVehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long>
         implements IVehiculeService {
 
+    private static final ZoneId TIME_ZONE = ZoneId.of("Africa/Tunis");
+    private final IVehiculeRepository vehiculeRepository;
     private final Map<String, ITarifStrategy> strategies;
     private final IAgenceRepository agenceRepository;
     private final IEquipementRepository equipementRepository;
@@ -26,6 +36,7 @@ public class  BasicVehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long
                                     IAgenceRepository agenceRepository,
                                     IEquipementRepository equipementRepository) {
         super(repository);
+        this.vehiculeRepository = repository;
         this.strategies = strategies;
         this.agenceRepository = agenceRepository;
         this.equipementRepository = equipementRepository;
@@ -97,5 +108,47 @@ public class  BasicVehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long
             throw new IllegalArgumentException("Véhicule, nombre de jours ou offre invalide");
         }
         return strategies.get(offre.getBeanName()).calculer(vehicule, nombreJours);
+    }
+
+    @Override
+    public List<Vehicule> chercherTarifMinimum(BigDecimal montant) {
+        if (montant == null || montant.signum() < 0) throw new IllegalArgumentException("Tarif minimum invalide");
+        return vehiculeRepository.findByTarifJournalierGreaterThanEqualOrderByTarifJournalierDesc(montant);
+    }
+
+    @Override
+    public Vehicule chercherParImmatriculation(String immatriculation) {
+        if (!Utils.isNotEmpty(immatriculation)) throw new IllegalArgumentException("Immatriculation obligatoire");
+        return vehiculeRepository.chercherParImmatriculation(immatriculation)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicule", "immatriculation", immatriculation));
+    }
+
+    @Override
+    public List<Vehicule> chercherParEffectif(int effectif) {
+        if (effectif < 0) throw new IllegalArgumentException("Effectif invalide");
+        return vehiculeRepository.chercherParEffectif(effectif);
+    }
+
+    @Override
+    public List<String> listerMarques() {
+        return vehiculeRepository.listerMarques();
+    }
+
+    @Override
+    public List<Vehicule> chercherAuDessusDeLaMoyenne() {
+        return vehiculeRepository.chercherAuDessusDeLaMoyenne();
+    }
+
+    @Override
+    public Vehicule ajouterParDefaut() {
+        var vehicule = new Vehicule();
+        var date = LocalDate.now(TIME_ZONE).format(DateTimeFormatter.BASIC_ISO_DATE);
+        vehicule.setImmatriculation("DEF-" + date + "-" + UUID.randomUUID().toString().substring(0, 7));
+        vehicule.setMarque("Standard");
+        vehicule.setModele("Par défaut");
+        vehicule.setCategorie(CategorieVehicule.CITADINE);
+        vehicule.setTarifJournalier(BigDecimal.valueOf(100));
+        vehicule.setStatut(StatutVehicule.DISPONIBLE);
+        return create(vehicule);
     }
 }

@@ -1,3 +1,19 @@
+# Atelier chapitre 11 : Keywords et JPQL
+
+Dans Postman : **AutoLoc-API > Keywords & JPQL**, environnement **local**.
+Variable `asiApiUrl` : `http://localhost:8083/api`.
+Lancer les 18 requetes dans l'ordre. Les premieres requetes recuperent les
+donnees necessaires pour les suivantes. La requete 16 supprime le vehicule
+cree par defaut ; la requete 18 verifie sa suppression.
+
+```powershell
+postman collection run postman/keywords-jpql.postman_collection.json
+```
+
+Verification du 8 decembre 2026 : **18 requetes et 43 assertions reussies** sur
+MySQL local. Les recherches par nom couvrent 200, 404 et 409. Les tests Java
+du chapitre sont dans `KeywordsJpqlTests` et annulent leurs insertions.
+
 # Atelier chapitre 10 : DTO et validations
 
 Dans Postman : **AutoLoc-API > DTO & Validators**, environnement **local**.

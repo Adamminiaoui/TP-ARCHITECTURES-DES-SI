@@ -15,6 +15,7 @@ import tn.esprit.autoloc.service.ISimulationAgenceService;
 import tn.esprit.autoloc.web.AgenceEmployesRequest;
 import tn.esprit.autoloc.web.dto.AgenceDTO;
 import tn.esprit.autoloc.web.mapper.AutolocMapper;
+import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
 
 import java.util.List;
 
@@ -50,6 +51,21 @@ public class AgenceController {
     @GetMapping("/{id}")
     public AgenceDTO findById(@PathVariable Long id) {
         return mapper.toDto(agenceService.findById(id));
+    }
+
+    @GetMapping("/nom/{nom}")
+    public AgenceDTO chercherParNom(@PathVariable String nom) {
+        return mapper.toDto(agenceService.chercherParNom(nom));
+    }
+
+    @GetMapping("/adresse")
+    public List<AgenceDTO> chercherParAdresse(@RequestParam String partie) {
+        return mapper.toAgenceDtos(agenceService.chercherParAdresse(partie));
+    }
+
+    @GetMapping("/avec-nombre-vehicules")
+    public List<AgenceVehiculeCountDTO> compterVehicules() {
+        return agenceService.compterVehicules();
     }
 
     @GetMapping("/{id}/simuler")
