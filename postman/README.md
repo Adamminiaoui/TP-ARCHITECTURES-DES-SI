@@ -62,11 +62,12 @@ La remise supplementaire de 5 % s'applique par vehicule si son total,
 apres la remise de 25 %, depasse strictement 2000.
 Si les tarifs ou les vehicules de l'agence 2 changent, adapter les assertions.
 
-autoloc.rapport.console=true affiche l'entete dans la console du serveur et
-retourne le total. false retourne le rapport complet. Redemarrer apres modification.
+`@ReportBehavior(type = ReportType.HYBRID)` sur `simuler` affiche l'entete
+dans la console et retourne le total. `STRING` retourne le rapport complet,
+`LOGGER` ecrit tout dans la console. Redemarrer apres modification.
 La signature de simuler reste identique.
 
-Tests des strategies, du choix Spring et des deux rapports :
+Tests des strategies, du choix Spring et du rapport hybride :
 
 ```powershell
 .\mvnw.cmd '-Dtest=SimulationTests,AutolocApiApplicationTests' test

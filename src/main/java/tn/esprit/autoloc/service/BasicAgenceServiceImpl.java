@@ -5,6 +5,9 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
+import tn.esprit.autoloc.io.AgenceReporterFactory;
+import tn.esprit.autoloc.io.ReportBehavior;
+import tn.esprit.autoloc.io.ReportType;
 import java.util.List;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
@@ -22,6 +25,20 @@ public class BasicAgenceServiceImpl extends GenericServiceImpl<Agence, Long>
         super(repository);
         this.agenceRepository = repository;
         this.employeService = employeService;
+    }
+
+    @Override
+    @ReportBehavior(type = ReportType.LOGGER)
+    public void checkEffictif() {
+        var reporter = AgenceReporterFactory.createReport(this);
+        reporter.putHeader("Contrôle de l'effectif des agences");
+        for (var agence : agenceRepository.compterEmployes()) {
+            if (agence.effectif().longValue() != agence.nbEmployes()) {
+                reporter.putEffectif("Id : " + agence.idAgence() + ", Nom : " + agence.nom()
+                        + ", Effectif déclaré : " + agence.effectif()
+                        + ", Nombre d'employés : " + agence.nbEmployes());
+            }
+        }
     }
 
     @Override

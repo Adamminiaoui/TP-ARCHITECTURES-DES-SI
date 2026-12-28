@@ -7,6 +7,8 @@ import tn.esprit.autoloc.repository.AgenceVehiculeCountDTO;
 
 public interface IAgenceService extends IGenericService<Agence, Long> {
 
+    void checkEffictif();
+
     boolean hasVehicules(Long id);
 
     Agence updateAvecEmployes(Long id, Agence agence, List<Employe> employes);
